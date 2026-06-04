@@ -1,0 +1,222 @@
+using System;
+using System.Collections.Generic;
+
+namespace SistemaGestionAcademica
+{
+    class Program
+    {
+        // Definición de constantes
+        const int NUM_ASIGNATURAS = 5;
+        const int NOTA_APROBACION = 51;
+
+        static void Main(string[] args)
+        {
+            char continuar;
+
+            do
+            {
+                Console.Clear();
+                Console.WriteLine("====================================================");
+                Console.WriteLine(" SISTEMA DE GESTIÓN ACADÉMICA - CONTROL DE RENDIMIENTO ");
+                Console.WriteLine("====================================================\n");
+
+                // 1. Solicitar información del estudiante
+                string nombre = LeerCadenaNoVacia("Ingrese el Nombre del estudiante: ");
+                string apellido = LeerCadenaNoVacia("Ingrese el Apellido del estudiante: ");
+                string carnet = LeerCarnetValido("Ingrese el Número de carnet (mínimo 6 dígitos numéricos): ");
+                string carrera = LeerCarreraValida("Ingrese la Carrera (Sistemas, Industrial, Civil, Electrónica): ");
+                int paralelo = LeerParaleloValido("Ingrese el Paralelo (Número positivo): ");
+
+                // Inicializar variables
+                double sumaNotas = 0;
+                int cantidadAprobadas = 0;
+
+                string[] nombresAsignaturas = new string[NUM_ASIGNATURAS];
+                double[] notasAsignaturas = new double[NUM_ASIGNATURAS];
+
+                Console.WriteLine($"\n--- Ingrese las notas de las {NUM_ASIGNATURAS} asignaturas (0 - 100) ---");
+
+                // 2. Bucle para el ingreso de notas
+                for (int indice = 0; indice < NUM_ASIGNATURAS; indice++)
+                {
+                    Console.WriteLine($"\nAsignatura N° {indice + 1}:");
+                    nombresAsignaturas[indice] = LeerCadenaNoVacia("-> Nombre de la asignatura: ");
+                    
+                    double nota = LeerNotaValida("-> Nota obtenida: ");
+                    
+                    notasAsignaturas[indice] = nota;
+                    sumaNotas += nota;
+
+                    if (nota >= NOTA_APROBACION)
+                    {
+                        cantidadAprobadas++;
+                    }
+                }
+
+                // 3. Cálculos finales (Promedio, Bono y Clasificación)
+                double promedioOriginal = sumaNotas / NUM_ASIGNATURAS;
+                double bono = CalcularBono(carnet);
+                double promedioFinal = promedioOriginal + bono;
+                
+                string clasificacion = ObtenerClasificacion(promedioFinal);
+
+                // 4. Mostrar resumen actualizado
+                MostrarResumen(nombre, apellido, carnet, carrera, paralelo, nombresAsignaturas, notasAsignaturas, promedioOriginal, bono, promedioFinal, cantidadAprobadas, clasificacion);
+
+                // 5. Preguntar si desea continuar
+                Console.Write("\n¿Desea consultar otra situación académica? (S/N): ");
+                continuar = Console.ReadKey().KeyChar;
+                Console.WriteLine();
+
+            } while (char.ToUpper(continuar) == 'S');
+
+            Console.WriteLine("\n====================================================");
+            Console.WriteLine("Gracias por usar el sistema. ¡Éxitos en su formación!");
+            Console.WriteLine("====================================================");
+        }
+
+        #region Nuevas Funcionalidades (Laboratorio 3)
+
+        // Método para calcular el bono del 7% sobre los últimos dos dígitos del carnet
+        static double CalcularBono(string carnet)
+        {
+            // Extraer los últimos dos caracteres
+            string ultimosDosStr = carnet.Substring(carnet.Length - 2);
+            int ultimosDosDigitos = int.Parse(ultimosDosStr);
+            
+            // Retornar el 7%
+            return ultimosDosDigitos * 0.07;
+        }
+
+        // Método para clasificar al estudiante según su promedio final
+        static string ObtenerClasificacion(double promedioFinal)
+        {
+            if (promedioFinal >= 90)
+                return "Excelente";
+            else if (promedioFinal >= 70)
+                return "Bueno";
+            else if (promedioFinal >= 51)
+                return "Regular";
+            else
+                return "Observado";
+        }
+
+        #endregion
+
+        #region Métodos de Validación e Interacción (Modularización)
+
+        static string LeerCadenaNoVacia(string mensaje)
+        {
+            string entrada;
+            do
+            {
+                Console.Write(mensaje);
+                entrada = Console.ReadLine()?.Trim();
+                if (string.IsNullOrEmpty(entrada))
+                {
+                    Console.WriteLine("Error: El campo no puede estar vacío. Inténtelo de nuevo.");
+                }
+            } while (string.IsNullOrEmpty(entrada));
+            return entrada;
+        }
+
+        static string LeerCarnetValido(string mensaje)
+        {
+            string carnet;
+            long resultado;
+            do
+            {
+                Console.Write(mensaje);
+                carnet = Console.ReadLine()?.Trim();
+
+                if (carnet.Length < 6 || !long.TryParse(carnet, out resultado))
+                {
+                    Console.WriteLine("Error: El carnet debe ser puramente numérico y tener mínimo 6 dígitos.");
+                    carnet = ""; 
+                }
+            } while (string.IsNullOrEmpty(carnet));
+            return carnet;
+        }
+
+        static string LeerCarreraValida(string mensaje)
+        {
+            List<string> carrerasValidadas = new List<string>
+            {
+                "INGENIERÍA DE SISTEMAS",
+                "INGENIERÍA INDUSTRIAL",
+                "INGENIERÍA CIVIL",
+                "INGENIERÍA ELECTRÓNICA"
+            };
+
+            while (true)
+            {
+                Console.Write(mensaje);
+                string entrada = Console.ReadLine()?.Trim().ToUpper();
+
+                foreach (var carrera in carrerasValidadas)
+                {
+                    if (carrera == entrada || carrera.EndsWith(entrada))
+                    {
+                        return carrera; 
+                    }
+                }
+                Console.WriteLine("Error: Carrera no válida. Elija entre Sistemas, Industrial, Civil o Electrónica.");
+            }
+        }
+
+        static int LeerParaleloValido(string mensaje)
+        {
+            int paralelo;
+            while (true)
+            {
+                Console.Write(mensaje);
+                if (int.TryParse(Console.ReadLine(), out paralelo) && paralelo > 0)
+                {
+                    return paralelo;
+                }
+                Console.WriteLine("Error: El paralelo debe ser un número entero positivo.");
+            }
+        }
+
+        static double LeerNotaValida(string mensaje)
+        {
+            double nota;
+            while (true)
+            {
+                Console.Write(mensaje);
+                if (double.TryParse(Console.ReadLine(), out nota) && nota >= 0 && nota <= 100)
+                {
+                    return nota;
+                }
+                Console.WriteLine("Nota inválida. Debe estar entre 0 y 100. Volver a ingresar la nota.");
+            }
+        }
+
+        // Método MostrarResumen actualizado para cumplir con el Requerimiento 3
+        static void MostrarResumen(string nom, string ape, string ci, string carr, int par, string[] asignaturas, double[] notas, double promOriginal, double bono, double promFinal, int aprobadas, string clasificacion)
+        {
+            Console.WriteLine("\n====================================================");
+            Console.WriteLine("               RESUMEN DE RESULTADOS                ");
+            Console.WriteLine("====================================================");
+            Console.WriteLine($"Estudiante: {ape}, {nom}");
+            Console.WriteLine($"Carnet:     {ci}");
+            Console.WriteLine($"Carrera:    {carr}  |  Paralelo: {par}");
+            Console.WriteLine("----------------------------------------------------");
+            Console.WriteLine("LISTA DE ASIGNATURAS Y NOTAS:");
+
+            for (int i = 0; i < NUM_ASIGNATURAS; i++)
+            {
+                Console.WriteLine($" - {asignaturas[i]}: {notas[i]} pts.");
+            }
+
+            Console.WriteLine("----------------------------------------------------");
+            Console.WriteLine($"Promedio original:            {promOriginal:F2} pts.");
+            Console.WriteLine($"Bono calculado:               +{bono:F2} pts.");
+            Console.WriteLine($"Promedio final:               {promFinal:F2} pts.");
+            Console.WriteLine($"Cantidad de Asignaturas Apr.: {aprobadas} de {NUM_ASIGNATURAS}");
+            Console.WriteLine($"Clasificación obtenida:       {clasificacion}");
+            Console.WriteLine("====================================================");
+        }
+        #endregion
+    }
+}
